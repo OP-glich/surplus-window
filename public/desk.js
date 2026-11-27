@@ -29,6 +29,7 @@ async function start() {
   let lastHolds = '';
   let latest;
   let suggestedPickupTimes = false;
+  const pollStatus = document.querySelector('#poll-status');
   const button = (label, fn, cls='secondary') => {
     const b = el('button', label, cls);
     b.type = 'button';
@@ -119,9 +120,10 @@ async function start() {
   function reservationLine(hold, donor) {
     const line = el('div', undefined, donor ? 'row' : 'hold');
     const info = el('div');
+    const stateLabel = { HELD:'Awaiting collection', COLLECTED:'Collected', CANCELLED:'Cancelled', EXPIRED:'Expired' }[hold.state] || hold.state;
     info.append(el('strong', donor ? hold.kitchen : hold.description),
-      el('small', '#' + hold.id + ' · ' + hold.quantity + ' ' + hold.unit + ' · ' + hold.state));
-    if (!donor) info.append(el('small', hold.donor + ' · ' + hold.address));
+      el('small', '#' + hold.id + ' · ' + hold.quantity + ' ' + hold.unit + ' · ' + stateLabel));
+    if (!donor) info.append(el('small', 'Collect from ' + hold.donor + ' · ' + hold.address));
     if (hold.state === 'HELD') {
       info.append(el('small','Hold ends ' + stamp(hold.expires_at) + ' · Africa/Windhoek'));
       const op = donor ? 'handover' : 'cancel';
@@ -139,7 +141,7 @@ async function start() {
     const actions = card.querySelector('.actions');
     if (role === 'kitchen') {
       const form = el('form', undefined, 'reserve');
-      const label = el('label', 'Whole quantity');
+      const label = el('label', 'Portions to reserve');
       const qty = el('input');
       qty.type='number'; qty.min='1'; qty.step='1'; qty.required=true; qty.value='1';
       label.append(qty);
@@ -151,7 +153,13 @@ async function start() {
       };
       const output = el('div',undefined,'race-result');
       output.setAttribute('role','status');
-      actions.append(form,button('Demo: race for the last five',() => race(row.id)),output);
+      actions.append(form);
+      if (demo && actor.id === 'kula' && row.total === 20) {
+        const raceButton = button('Run the two-kitchen race', () => race(row.id));
+        raceButton.classList.add('race-button');
+        actions.append(raceButton, el('span', '', 'demo-help'));
+      }
+      actions.append(output);
     } else {
       const history = el('details', undefined,'ledger');
       history.append(el('summary','Inventory history'),el('ol'));
@@ -178,7 +186,8 @@ async function start() {
     const chip = card.querySelector('.chip');
     chip.textContent = open;
     chip.classList.toggle('closed',row.closed_at !== null);
-    card.querySelector('.pickup').textContent = row.address + '\n' + stamp(row.pickup_start) + ' – ' + stamp(row.pickup_end) + ' · Africa/Windhoek';
+    chip.classList.toggle('upcoming',open === 'Upcoming');
+    card.querySelector('.pickup').textContent = 'Pickup: ' + row.address + '\nWindow: ' + stamp(row.pickup_start) + ' – ' + stamp(row.pickup_end) + ' · Africa/Windhoek';
     const metrics = [['Available',row.available],['Held',row.held],['Collected',row.collected],['Written off',row.written_off]];
     const grid = card.querySelector('.metrics');
     grid.setAttribute('aria-label','Inventory in ' + row.unit + ', total ' + row.total);
@@ -188,13 +197,21 @@ async function start() {
     if (role === 'kitchen') {
       const quantity = card.querySelector('.reserve input');
       const reserveButton = card.querySelector('.reserve button');
-      quantity.max = String(row.available);
+      // Keep a typed quantity intact during polling; the server checks current stock on submit.
       reserveButton.disabled = row.available === 0;
       reserveButton.textContent = row.available === 0 ? 'Fully reserved' : 'Reserve';
+      const raceButton = card.querySelector('.race-button');
+      const demoHelp = card.querySelector('.demo-help');
+      if (raceButton) {
+        raceButton.disabled = row.available !== 5;
+        demoHelp.textContent = row.available === 5
+          ? 'Hope Table and Eagle Street will each request these five portions. Your Kula session stays open.'
+          : 'For the race: use a fresh 20-portion listing, then reserve 15 as Kula so five remain.';
+      }
     }
     if (role === 'donor') {
       card.querySelector('.bookings').replaceChildren(el('h3','Reservations'),
-        ...(row.reservations.length ? row.reservations.map(h => reservationLine({...h,unit:row.unit},true)) : [el('small','No reservations yet.')]));
+        ...(row.reservations.length ? row.reservations.map(h => reservationLine({...h,unit:row.unit},true)) : [el('p','No kitchen has reserved this listing yet.','empty-note')]));
       card.querySelector('.ledger ol').replaceChildren(...row.events.map(event => el('li',stamp(event.at) + ' · ' + event.kind +
         ' · ' + event.quantity + ' ' + row.unit + ' · available change ' + (event.available_delta>0?'+':'') + event.available_delta)));
       card.querySelector('.actions').hidden = !demo || row.closed_at !== null;
@@ -207,6 +224,13 @@ async function start() {
       const [board, holds] = await Promise.all([api('/listings'), role==='kitchen' ? api('/reservations') : null]);
       if (pass !== generation || busy) return;
       latest = board.data;
+      pollStatus.textContent = '';
+      pollStatus.classList.remove('error');
+      if (role === 'donor') {
+        const guide = document.querySelector('#demo-guide');
+        guide.hidden = !latest.demo || latest.listings.some(row => row.closed_at === null);
+        if (!guide.hidden) guide.textContent = 'To repeat the walkthrough, offer a new listing with 20 portions and an open pickup window. Then reserve 15 as Kula in another tab.';
+      }
       if (role === 'donor' && !suggestedPickupTimes) {
         const form = document.querySelector('#create');
         const windhoekInput = time => new Date(time + 2 * 60 * 60_000).toISOString().slice(0, 16);
@@ -223,14 +247,21 @@ async function start() {
       const container = document.querySelector('#listings');
       container.querySelector('.empty')?.remove();
       for (const row of latest.listings) updateCard(row,latest.now,latest.demo);
-      if (!cards.size) container.append(el('p',role==='donor'?'Create a listing to open a pickup window.':'There are no open pickup windows.', 'empty'));
+      if (!cards.size) container.append(el('p',role==='donor'
+        ? 'No listings yet. Open “Offer surplus food” above to publish your first pickup window.'
+        : latest.demo
+          ? 'No pickup windows are open. Sign in as Sunrise Bakery Demo in another tab and offer a new 20-portion listing, then return here as Kula.'
+          : 'No pickup windows are open right now. Check again soon.', 'empty'));
       if (holds && JSON.stringify(holds.data) !== lastHolds) {
         lastHolds = JSON.stringify(holds.data);
-        document.querySelector('#holds').replaceChildren(...(holds.data.length ? holds.data.map(h => reservationLine(h,false)) : [el('p','Your reserved portions will appear here.','empty')]));
+        document.querySelector('#holds').replaceChildren(...(holds.data.length ? holds.data.map(h => reservationLine(h,false)) : [el('p','No reservations yet. Choose a quantity from an open pickup window above.','empty')]));
       }
     } catch (err) {
       if (err.status === 401) { sessionStorage.removeItem('sw.session'); location.replace('/'); }
-      else feedback('Could not refresh availability. ' + err.message, true);
+      else {
+        pollStatus.textContent = 'Availability could not refresh. We will try again in a moment. ' + err.message;
+        pollStatus.classList.add('error');
+      }
     }
   }
   if (role === 'donor') {

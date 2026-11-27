@@ -3,80 +3,83 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1b4536">
-    <title>Collection desk · Surplus Window</title>
+    <meta name="theme-color" content="#f8f7f2">
+    <title>Surplus Window · Food pickup coordination</title>
+    <meta name="description" content="A local demonstration of how a food donor and community kitchen coordinate a timely pickup.">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/home.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
+    <header class="site-header">
       <div class="wrap bar">
-        <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Surplus Window</a>
-        <nav>
-          <a href="#walkthrough">Walkthrough</a>
+        <a class="brand" href="/">Surplus Window</a>
+        <nav aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
           <a class="navbtn" href="#signin">Demo sign-in</a>
         </nav>
       </div>
     </header>
-    <main id="main" class="wrap">
-      <div class="hero">
-        <section id="signin">
-          <p class="kicker">Windhoek collection network</p>
-          <h1>The collection<br><em>desk.</em></h1>
-          <p class="intro">A local pickup board connecting surplus bakery food with community kitchens in Windhoek.</p>
-          <form id="login">
+    <main id="main">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Food pickup coordination · Windhoek</p>
+          <h1>Good food, collected in time.</h1>
+          <p class="intro">Surplus Window helps a food donor offer extra portions and a community kitchen arrange collection before the pickup window closes.</p>
+          <a class="text-link" href="#how-it-works">See how a pickup works <span aria-hidden="true">→</span></a>
+        </div>
+        <figure class="hero-photo">
+          <img src="/assets/community-packing.jpg" alt="Illustration of people packing bread and meals for collection in a community kitchen" width="1200" height="800" fetchpriority="high">
+          <figcaption>Illustrative generated image. No real participants are pictured.</figcaption>
+        </figure>
+      </div>
+      <div class="signin-band" id="signin">
+        <div class="wrap signin-grid">
+          <div>
+            <p class="eyebrow">Local demonstration</p>
+            <h2>Explore both sides of a pickup</h2>
+            <p>Choose a fictional organisation to try the donor or kitchen desk. Open another tab to use both roles side by side. Each tab keeps its own demo session.</p>
+          </div>
+          <form id="login" class="signin-form">
             <fieldset>
-              <legend>Choose your role</legend>
+              <legend>I am exploring as a</legend>
               <div class="segments">
                 <label><input type="radio" name="role" value="donor" checked><span>Food donor</span></label>
                 <label><input type="radio" name="role" value="kitchen"><span>Community kitchen</span></label>
               </div>
             </fieldset>
-            <label for="identity">Demo organisation</label>
-            <select id="identity" required>
-              <option value="">Loading identities…</option>
-            </select>
+            <label for="identity">Fictional organisation</label>
+            <select id="identity" required><option value="">Loading organisations…</option></select>
             <button class="primary" id="enter" disabled>Open donor desk</button>
+            <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
           </form>
-          <small>Fictional identities. Each tab has its own sign-in.</small>
-          <div class="feedback" id="feedback" role="status">
-          </div>
-        </section>
-        <figure>
-          <img src="/assets/bakery-crate.jpg" alt="Flour-dusted loaves in a linen-lined wooden crate">
-          <figcaption>
-            <div>
-              <small>Featured donor</small><strong>Sunrise Bakery Demo</strong>
-            </div><span>Windhoek, NA</span>
-          </figcaption>
-        </figure>
-      </div>
-      <section class="guide" id="walkthrough">
-        <div class="section-head">
-          <h2>A pickup, from start to finish</h2>
-          <small>60-second walkthrough</small>
         </div>
-        <div class="steps">
-          <article><span aria-hidden="true">＋</span>
-            <h3>Reserve 15 portions</h3>
-            <p>Open a second tab as Kula Community Kitchen. Reserve 15 of Sunrise Bakery’s 20 portions.</p>
-          </article>
-          <article><span aria-hidden="true">⇄</span>
-            <h3>Race for the last five</h3>
-            <p>Run the two-kitchen race. Hope Table and Eagle Street each request five portions.</p>
-          </article>
-          <article><span aria-hidden="true">✓</span>
-            <h3>Close the window</h3>
-            <p>As Sunrise Bakery, confirm Kula’s handover. Jump to the deadline in demo mode to see all 20 accounted for.</p>
-          </article>
+      </div>
+      <section class="wrap process" id="how-it-works" aria-labelledby="process-title">
+        <div class="section-intro">
+          <p class="eyebrow">From offer to handover</p>
+          <h2 id="process-title">A clear plan for every portion</h2>
+          <p>The listing shows what can be collected, where to go, and when the donor is available.</p>
+        </div>
+        <ol class="steps">
+          <li><span class="step-number">01</span><h3>List the surplus</h3><p>The donor enters the food, quantity, pickup address and collection window.</p></li>
+          <li><span class="step-number">02</span><h3>Reserve a quantity</h3><p>A kitchen holds the portions it can collect. Availability updates as requests arrive.</p></li>
+          <li><span class="step-number">03</span><h3>Confirm collection</h3><p>The donor records the physical handover. At the deadline, the remaining portions are accounted for.</p></li>
+        </ol>
+      </section>
+      <section class="story" aria-labelledby="story-title">
+        <div class="wrap story-grid">
+          <img src="/assets/bakery-crate.jpg" alt="Fresh loaves of bread ready for a pickup listing" width="1200" height="800" loading="lazy">
+          <div>
+            <p class="eyebrow">Follow the example</p>
+            <h2 id="story-title">Try the 20-portion pickup</h2>
+            <p>Sign in as Sunrise Bakery Demo and Kula Community Kitchen in separate tabs. On a fresh 20-portion listing, Kula reserves 15. A built-in demo action lets Hope Table and Eagle Street request the final five at the same time; one succeeds. Confirm Kula’s handover, then advance the demo clock to see 15 collected and five written off.</p>
+            <a class="text-link" href="#signin">Choose a demo organisation <span aria-hidden="true">→</span></a>
+            <p class="photo-note">All organisations and activity in this app are fictional.</p>
+          </div>
         </div>
       </section>
     </main>
-    <footer>
-      <div class="wrap bar"><b>Surplus Window</b>
-        <small>Fictional food donation demo · Windhoek, Namibia</small>
-      </div>
-    </footer>
+    <footer><div class="wrap footer-inner"><b>Surplus Window</b><span>Local portfolio demonstration · Windhoek, Namibia</span><a href="https://github.com/OP-glich/surplus-window">View the source</a></div></footer>
   </body>
 </html>

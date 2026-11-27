@@ -3,27 +3,27 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1b4536">
-    <title>Kitchen desk · Surplus Window</title>
+    <meta name="theme-color" content="#f8f7f2">
+    <title>Find food to collect · Surplus Window</title>
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/desk.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
+    <header class="site-header">
       <div class="wrap bar">
-        <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Surplus Window</a>
-        <nav>
+        <a class="brand" href="/">Surplus Window</a>
+        <nav aria-label="Main navigation">
           <a href="/">Home</a>
           <button class="link" id="signout">Sign out</button>
         </nav>
       </div>
     </header>
     <main class="wrap desk" id="main" data-role="kitchen">
-      <p class="kicker">Windhoek collection network</p>
+      <p class="eyebrow">Community kitchen · Local demonstration</p>
       <div class="heading">
         <div>
-          <h1>Kitchen desk</h1>
+          <h1>Find food to collect</h1>
           <p id="org">Opening your session…</p>
         </div>
         <div class="clock">
@@ -31,28 +31,21 @@
           <small>Africa/Windhoek</small>
         </div>
       </div>
-      <div id="feedback" class="feedback" role="status">
-      </div>
-      <div id="uncertain">
-      </div>
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      <div id="poll-status" class="poll-status" role="status"></div>
+      <div id="uncertain"></div>
       <section>
         <div class="section-head">
-          <h2>Pickup windows</h2>
+          <h2>Open pickup windows</h2>
           <small id="count"></small>
         </div>
-        <div id="listings">
-        </div>
+        <div id="listings"><p class="empty">Checking available food…</p></div>
       </section>
       <section>
         <h2>Your reservations</h2>
-        <div id="holds">
-        </div>
+        <div id="holds"><p class="empty">Loading your reservations…</p></div>
       </section>
     </main>
-    <footer>
-      <div class="wrap bar"><b>Surplus Window</b>
-        <small>Fictional food donation demo · Windhoek, Namibia</small>
-      </div>
-    </footer>
+    <footer><div class="wrap footer-inner"><b>Surplus Window</b><span>Local portfolio demonstration · Windhoek, Namibia</span></div></footer>
   </body>
 </html>

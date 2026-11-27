@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, balances, error } from './helpers.js';
 
-test('live health, static pages and locally served scripts, CSS and photograph',async t=>{
+test('live health, static pages and locally served scripts, CSS and illustrations',async t=>{
   const f=await fixture(t);
   const health=await f.req('GET','/health');
   assert.deepEqual(health,{status:200,data:{status:'ok',mode:'normal'}});
   for(const [url,type] of [['/','text/html'],['/donor.html','text/html'],['/kitchen.html','text/html'],
-    ['/common.js','javascript'],['/home.js','javascript'],['/desk.js','javascript'],['/styles.css','text/css'],['/assets/bakery-crate.jpg','image/jpeg']]) {
+    ['/common.js','javascript'],['/home.js','javascript'],['/desk.js','javascript'],['/styles.css','text/css'],
+    ['/assets/community-packing.jpg','image/jpeg'],['/assets/bakery-crate.jpg','image/jpeg']]) {
     const response=await fetch(f.url+url);
     assert.equal(response.status,200,url);
     assert.ok(response.headers.get('content-type').includes(type),url);

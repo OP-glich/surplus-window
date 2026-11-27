@@ -3,27 +3,27 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1b4536">
-    <title>Donor desk · Surplus Window</title>
+    <meta name="theme-color" content="#f8f7f2">
+    <title>Manage pickups · Surplus Window</title>
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/desk.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header>
+    <header class="site-header">
       <div class="wrap bar">
-        <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Surplus Window</a>
-        <nav>
+        <a class="brand" href="/">Surplus Window</a>
+        <nav aria-label="Main navigation">
           <a href="/">Home</a>
           <button class="link" id="signout">Sign out</button>
         </nav>
       </div>
     </header>
     <main class="wrap desk" id="main" data-role="donor">
-      <p class="kicker">Windhoek collection network</p>
+      <p class="eyebrow">Food donor · Local demonstration</p>
       <div class="heading">
         <div>
-          <h1>Donor desk</h1>
+          <h1>Manage pickups</h1>
           <p id="org">Opening your session…</p>
         </div>
         <div class="clock">
@@ -31,12 +31,12 @@
           <small>Africa/Windhoek</small>
         </div>
       </div>
-      <div id="feedback" class="feedback" role="status">
-      </div>
-      <div id="uncertain">
-      </div>
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      <div id="poll-status" class="poll-status" role="status"></div>
+      <div id="uncertain"></div>
+      <p id="demo-guide" class="demo-guide" hidden></p>
       <details class="create">
-        <summary>Create a listing</summary>
+        <summary>Offer surplus food</summary>
         <form id="create" class="fields">
           <label class="wide">Food description<input name="description" maxlength="160" placeholder="e.g. Mixed sourdough loaves" required></label>
           <label>Whole quantity<input name="quantity" type="number" min="1" step="1" required></label>
@@ -44,6 +44,7 @@
           <label class="wide">Pickup address<input name="address" maxlength="240" required></label>
           <label>Pickup start · Africa/Windhoek<input type="datetime-local" name="start" required></label>
           <label>Pickup deadline · Africa/Windhoek<input type="datetime-local" name="end" required></label>
+          <p class="form-help wide">The pickup window includes the start time and ends at the deadline. Times are shown in Africa/Windhoek.</p>
           <button class="primary">Publish listing</button>
         </form>
       </details>
@@ -52,14 +53,9 @@
           <h2>Your listings</h2>
           <small id="count"></small>
         </div>
-        <div id="listings">
-        </div>
+        <div id="listings"><p class="empty">Loading your listings…</p></div>
       </section>
     </main>
-    <footer>
-      <div class="wrap bar"><b>Surplus Window</b>
-        <small>Fictional food donation demo · Windhoek, Namibia</small>
-      </div>
-    </footer>
+    <footer><div class="wrap footer-inner"><b>Surplus Window</b><span>Local portfolio demonstration · Windhoek, Namibia</span></div></footer>
   </body>
 </html>
