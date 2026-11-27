@@ -72,8 +72,30 @@ if (-not $ready) {
   exit 1
 }
 Write-Host "Ready: $url"
-try {
-  Start-Process $url -ErrorAction Stop
-} catch {
-  Write-Host "The browser could not open automatically. Open $url in your browser."
+
+# Windows normally decides what a URL does inside a running browser. Chromium
+# opens a command-line URL in a new tab of an existing window by default.
+# Resolve the registered HTTP handler so this never changes the user's default.
+$handler = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice' -ErrorAction SilentlyContinue).ProgId
+$commandPath = if ($handler) { "Registry::HKEY_CLASSES_ROOT\$handler\shell\open\command" } else { 'Registry::HKEY_CLASSES_ROOT\http\shell\open\command' }
+$openCommand = (Get-ItemProperty $commandPath -ErrorAction SilentlyContinue).'(default)'
+$browserExe = $null
+if ($openCommand -match '^\s*"([^"]+\.exe)"') {
+  $browserExe = $Matches[1]
+} elseif ($openCommand -match '^\s*([^\s]+\.exe)') {
+  $browserExe = $Matches[1]
 }
+
+try {
+  if ($browserExe -and (Test-Path -LiteralPath $browserExe) -and
+      ([IO.Path]::GetFileName($browserExe) -in @('chrome.exe', 'msedge.exe'))) {
+    Start-Process -FilePath $browserExe -ArgumentList @($url) -ErrorAction Stop
+    Write-Host "Asked your default browser to open a new tab: $url"
+  } else {
+    Start-Process $url -ErrorAction Stop
+    Write-Host "Asked Windows to open the default browser at $url (tab placement depends on browser settings)."
+  }
+} catch {
+  Write-Host "The browser could not open automatically. Open a new tab and enter $url"
+}
+Write-Host 'Keep the server window open while using the app. Closing it stops the app.'
