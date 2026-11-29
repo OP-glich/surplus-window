@@ -222,8 +222,11 @@ async function start() {
       detail:'Collection ended. ' + row.collected + ' ' + row.unit + ' collected; ' + row.written_off + ' written off.' };
     if (now < row.pickup_start) return { key:'upcoming', label:'Upcoming',
       detail:'Collection starts ' + stamp(row.pickup_start) + ' · Africa/Windhoek.' };
-    if (row.available === 0) return { key:'full', label:'Fully reserved',
-      detail:'No portions available now. A cancelled hold may return before the deadline.' };
+    if (row.collected === row.total) return { key:'collected', label:'All collected',
+      detail:'All ' + row.total + ' ' + row.unit + ' were handed over. The window closes ' +
+        stamp(row.pickup_end) + ' · Africa/Windhoek.' };
+    if (row.available === 0) return { key:'full', label:'No portions available',
+      detail:'Remaining portions are held by kitchens. A cancelled hold may return before the deadline.' };
     return { key:'open', label:'Open now',
       detail:row.available + ' ' + row.unit + ' available to reserve before the deadline.' };
   }
@@ -325,7 +328,7 @@ async function start() {
       if (latest.listings.length) container.querySelector('.empty')?.remove();
       for (const row of latest.listings) updateCard(row,latest.now,latest.demo);
       if (role === 'donor') {
-        const priority = { open:0, full:1, upcoming:2, closed:3 };
+        const priority = { open:0, full:1, collected:2, upcoming:3, closed:4 };
         for (const [index,row] of [...latest.listings].sort((a,b) =>
           priority[windowState(a,latest.now).key] - priority[windowState(b,latest.now).key] || b.id - a.id).entries()) {
           const card = cards.get(row.id);

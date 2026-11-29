@@ -124,6 +124,7 @@ input[aria-invalid="true"] { border-color: #b95b3d; border-width: 2px; }
 .card { margin: 13px 0; overflow: hidden; }
 .card[data-window-state="open"] { border-left: 4px solid #548d63; }
 .card[data-window-state="full"] { border-left: 4px solid #a77a3d; }
+.card[data-window-state="collected"] { border-left: 4px solid #6d9a79; }
 .card[data-window-state="upcoming"] { border-left: 4px solid #c2a96d; }
 .card[data-window-state="closed"] { border-left: 4px solid #aeb8ac; }
 .card-body { padding: 21px 24px 17px; }
@@ -134,6 +135,7 @@ input[aria-invalid="true"] { border-color: #b95b3d; border-width: 2px; }
 .chip.closed { background: #f0eeea; border-color: #ded8cd; color: #62594d; }
 .chip.upcoming { background: #fff4df; border-color: #e5d4b1; color: #735520; }
 .chip.full { background: #fff4e7; border-color: #dfc8a6; color: #715022; }
+.chip.collected { background: #e8f0e8; border-color: #bbd3c0; color: #285b45; }
 .window-status { color: var(--green-dark); font-size: .91rem; font-weight: 600; margin: 4px 0 0; }
 .card[data-window-state="closed"] .window-status { color: var(--muted); }
 .pickup { white-space: pre-line; margin: 10px 0 0; font-size: .94rem; }
