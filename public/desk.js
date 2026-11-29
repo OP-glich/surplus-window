@@ -36,6 +36,31 @@ async function start() {
     b.onclick = fn;
     return b;
   };
+  function clearFieldError(input) {
+    if (input.nextElementSibling?.classList.contains('field-error')) input.nextElementSibling.remove();
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }
+  function fieldError(input, message) {
+    clearFieldError(input);
+    const error = el('small', message, 'field-error');
+    error.id = 'field-error-' + crypto.randomUUID();
+    input.insertAdjacentElement('afterend', error);
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', error.id);
+    input.focus();
+    feedback(message, true);
+  }
+  function actionError(error) {
+    return ({
+      insufficient_stock:'That quantity is no longer available. Check the updated stock and try a smaller amount.',
+      window_not_started:'Collection has not started. Check the pickup start time.',
+      window_closed:'This pickup window has closed. Choose another open listing.',
+      hold_expired:'This hold expired. If collection is still open, make a new reservation.',
+      invalid_quantity:'Enter a positive whole quantity.',
+      invalid_window:'Choose a pickup deadline after the start and the current collection time.'
+    })[error.code] || error.message;
+  }
   function save(value) {
     pending = value;
     if (value) sessionStorage.setItem(storage, JSON.stringify(value));
@@ -112,7 +137,7 @@ async function start() {
       feedback(message);
     } catch (error) {
       if (error.status && error.status < 500) save(null);
-      feedback(error.message, true);
+      feedback(actionError(error), true);
     } finally {
       busy = false;
       save(pending);
@@ -151,14 +176,25 @@ async function start() {
     const actions = card.querySelector('.actions');
     if (role === 'kitchen') {
       const form = el('form', undefined, 'reserve');
+      form.noValidate = true;
       const label = el('label', 'Portions to reserve');
       const qty = el('input');
-      qty.type='number'; qty.min='1'; qty.step='1'; qty.required=true; qty.value='1';
+      qty.type='number'; qty.name='quantity'; qty.min='1'; qty.step='1'; qty.required=true; qty.value='1';
+      qty.addEventListener('input', () => clearFieldError(qty));
       label.append(qty);
       const send = el('button','Reserve','primary');
       form.append(label,send);
       form.onsubmit = e => {
         e.preventDefault();
+        const available = latest?.listings.find(x => x.id === row.id)?.available ?? 0;
+        if (!Number.isSafeInteger(qty.valueAsNumber) || qty.valueAsNumber < 1) {
+          fieldError(qty, 'Enter a positive whole quantity.');
+          return;
+        }
+        if (qty.valueAsNumber > available) {
+          fieldError(qty, 'Only ' + available + ' ' + row.unit + ' currently available. Choose a smaller quantity.');
+          return;
+        }
         mutation('/listings/' + row.id + '/reservations', { quantity:qty.valueAsNumber },'Reserve portions','Portions reserved.',
           { description:row.description, unit:row.unit, donor:row.donor, address:row.address });
       };
@@ -316,18 +352,39 @@ async function start() {
   }
   if (role === 'donor') {
     const form = document.querySelector('#create');
+    form.noValidate = true;
+    form.addEventListener('input', e => {
+      if (e.target.matches('input')) clearFieldError(e.target);
+    });
     form.onsubmit = e => {
       e.preventDefault();
       const f = new FormData(form);
+      for (const [name, limit, label] of [
+        ['description',160,'food description'],['unit',32,'unit'],['address',240,'pickup address']
+      ]) {
+        const value = String(f.get(name) || '').trim();
+        if (!value || value.length > limit) {
+          fieldError(form.elements[name], 'Enter a ' + label + ' (up to ' + limit + ' characters).');
+          return;
+        }
+      }
+      const quantity = Number(f.get('quantity'));
+      if (!Number.isSafeInteger(quantity) || quantity < 1) {
+        fieldError(form.elements.quantity, 'Enter a positive whole quantity.');
+        return;
+      }
       const start = Date.parse(f.get('start') + '+02:00');
       const end = Date.parse(f.get('end') + '+02:00');
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end <= latest.now) {
-        feedback('Choose a pickup deadline after the start and the current collection time.', true);
-        form.elements.end.focus();
+      if (!Number.isFinite(start)) {
+        fieldError(form.elements.start, 'Choose a pickup start time in Africa/Windhoek.');
+        return;
+      }
+      if (!Number.isFinite(end) || end <= start || end <= (latest?.now ?? Date.now())) {
+        fieldError(form.elements.end, 'Choose a deadline after the start and the current collection time.');
         return;
       }
       // Contemporary Windhoek pickup dates use UTC+02:00 regardless of the browser's own zone.
-      mutation('/listings',{ description:f.get('description'),unit:f.get('unit'),quantity:Number(f.get('quantity')),
+      mutation('/listings',{ description:f.get('description'),unit:f.get('unit'),quantity,
         address:f.get('address'),pickup_start:start,pickup_end:end },
       'Publish listing','Listing published. Kitchens can reserve portions while its pickup window is open.');
     };

@@ -13,6 +13,7 @@ export function feedback(text, error=false) {
   const el = document.querySelector('#feedback');
   el.textContent = text;
   el.classList.toggle('error', error);
+  el.setAttribute('role', error ? 'alert' : 'status');
 }
 export function element(tag, text, cls) {
   const el = document.createElement(tag);
