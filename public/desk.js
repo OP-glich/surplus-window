@@ -137,7 +137,7 @@ async function start() {
   function makeCard(row, demo) {
     const card = el('article', undefined, 'card');
     // Only static markup is interpolated here. All database values use textContent.
-    card.innerHTML = '<div class="card-body"><p class="card-meta"></p><div class="card-title"><h3></h3><span class="chip"></span></div><p class="pickup"></p><div class="metrics"></div><div class="bookings"></div></div><div class="actions"></div>';
+    card.innerHTML = '<div class="card-body"><p class="card-meta"></p><div class="card-title"><h3></h3><span class="chip"></span></div><p class="window-status"></p><p class="pickup"></p><div class="metrics"></div><div class="bookings"></div></div><div class="actions"></div>';
     const actions = card.querySelector('.actions');
     if (role === 'kitchen') {
       const form = el('form', undefined, 'reserve');
@@ -170,6 +170,16 @@ async function start() {
     }
     return card;
   }
+  function windowState(row, now) {
+    if (row.closed_at !== null) return { key:'closed', label:'Closed',
+      detail:'Collection ended. ' + row.collected + ' ' + row.unit + ' collected; ' + row.written_off + ' written off.' };
+    if (now < row.pickup_start) return { key:'upcoming', label:'Upcoming',
+      detail:'Collection starts ' + stamp(row.pickup_start) + ' · Africa/Windhoek.' };
+    if (row.available === 0) return { key:'full', label:'Fully reserved',
+      detail:'No portions available now. A cancelled hold may return before the deadline.' };
+    return { key:'open', label:'Open now',
+      detail:row.available + ' ' + row.unit + ' available to reserve before the deadline.' };
+  }
   function updateCard(row, now, demo) {
     let card = cards.get(row.id);
     if (!card) {
@@ -177,16 +187,17 @@ async function start() {
       cards.set(row.id,card);
       document.querySelector('#listings').append(card);
     }
-    const open = row.closed_at !== null ? 'Closed' : now < row.pickup_start ? 'Upcoming' : 'Open for pickup';
-    const version = JSON.stringify([row,open]);
+    const state = windowState(row, now);
+    const version = JSON.stringify([row,state.key]);
     if (version === card.lastVersion) return;
     card.lastVersion = version;
     card.querySelector('.card-meta').textContent = row.donor + ' · Listing #' + row.id + ' · ' + row.total + ' ' + row.unit + ' listed';
     card.querySelector('h3').textContent = row.description;
     const chip = card.querySelector('.chip');
-    chip.textContent = open;
-    chip.classList.toggle('closed',row.closed_at !== null);
-    chip.classList.toggle('upcoming',open === 'Upcoming');
+    chip.textContent = state.label;
+    chip.className = 'chip ' + state.key;
+    card.dataset.windowState = state.key;
+    card.querySelector('.window-status').textContent = state.detail;
     card.querySelector('.pickup').textContent = 'Pickup: ' + row.address + '\nWindow: ' + stamp(row.pickup_start) + ' – ' + stamp(row.pickup_end) + ' · Africa/Windhoek';
     const metrics = [['Available',row.available],['Held',row.held],['Collected',row.collected],['Written off',row.written_off]];
     const grid = card.querySelector('.metrics');
@@ -247,6 +258,14 @@ async function start() {
       const container = document.querySelector('#listings');
       container.querySelector('.empty')?.remove();
       for (const row of latest.listings) updateCard(row,latest.now,latest.demo);
+      if (role === 'donor') {
+        const priority = { open:0, full:1, upcoming:2, closed:3 };
+        for (const [index,row] of [...latest.listings].sort((a,b) =>
+          priority[windowState(a,latest.now).key] - priority[windowState(b,latest.now).key] || b.id - a.id).entries()) {
+          const card = cards.get(row.id);
+          if (container.children[index] !== card) container.insertBefore(card, container.children[index] || null);
+        }
+      }
       if (!cards.size) container.append(el('p',role==='donor'
         ? 'No listings yet. Open “Offer surplus food” above to publish your first pickup window.'
         : latest.demo
