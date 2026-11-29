@@ -307,7 +307,6 @@ async function start() {
       if (role === 'donor') {
         const guide = document.querySelector('#demo-guide');
         guide.hidden = !latest.demo || latest.listings.some(row => row.closed_at === null);
-        if (!guide.hidden) guide.textContent = 'To repeat the walkthrough, offer a new listing with 20 portions and an open pickup window. Then reserve 15 as Kula in another tab.';
       }
       if (role === 'donor' && !suggestedPickupTimes) {
         const form = document.querySelector('#create');
@@ -323,7 +322,7 @@ async function start() {
         if (!latest.listings.some(row => row.id === id)) { card.remove(); cards.delete(id); }
       }
       const container = document.querySelector('#listings');
-      container.querySelector('.empty')?.remove();
+      if (latest.listings.length) container.querySelector('.empty')?.remove();
       for (const row of latest.listings) updateCard(row,latest.now,latest.demo);
       if (role === 'donor') {
         const priority = { open:0, full:1, upcoming:2, closed:3 };
@@ -333,11 +332,21 @@ async function start() {
           if (container.children[index] !== card) container.insertBefore(card, container.children[index] || null);
         }
       } else arrangeKitchen(latest.listings);
-      if (!cards.size) container.append(el('p',role==='donor'
-        ? 'No listings yet. Open “Offer surplus food” above to publish your first pickup window.'
-        : latest.demo
-          ? 'No pickup windows are open. Sign in as Sunrise Bakery Demo in another tab and offer a new 20-portion listing, then return here as Kula.'
-          : 'No pickup windows are open right now. Check again soon.', 'empty'));
+      if (!cards.size && !container.querySelector('.empty[data-ready]')) {
+        container.querySelector('.empty')?.remove();
+        const empty = el('div', undefined, 'empty');
+        empty.dataset.ready = 'true';
+        if (role === 'donor') empty.append(el('p','No listings yet. Open “Offer surplus food” above to publish your first pickup window.'));
+        else if (latest.demo) {
+          empty.append(el('p','No pickup windows are open. In another tab, sign in as Sunrise Bakery Demo and offer 20 portions. Return here as Kula to reserve 15.'));
+          const link = el('a','Open donor sign-in in a new tab','text-link');
+          link.href = '/#signin';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          empty.append(link);
+        } else empty.append(el('p','No pickup windows are open right now. Check again soon.'));
+        container.append(empty);
+      }
       if (holds && JSON.stringify(holds.data) !== lastHolds) {
         lastHolds = JSON.stringify(holds.data);
         document.querySelector('#holds').replaceChildren(...(holds.data.length ? holds.data.map(h => reservationLine(h,false)) : [el('p','No reservations yet. Choose a quantity from an open pickup window above.','empty')]));
@@ -352,6 +361,11 @@ async function start() {
   }
   if (role === 'donor') {
     const form = document.querySelector('#create');
+    document.querySelector('#offer-again').onclick = () => {
+      document.querySelector('.create').open = true;
+      if (!form.elements.quantity.value) form.elements.quantity.value = '20';
+      form.elements.description.focus();
+    };
     form.noValidate = true;
     form.addEventListener('input', e => {
       if (e.target.matches('input')) clearFieldError(e.target);

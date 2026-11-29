@@ -33,7 +33,7 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/health'
 
 ### 60-second walkthrough
 
-These steps start from a fresh 20-portion listing in demo mode. If your saved demo listing is already closed, sign in as Sunrise Bakery Demo and use **Offer surplus food** to publish another 20-portion listing with an open pickup window. The donor desk shows this reminder when all its demo listings are closed. The separate `reset:demo` command below is available when you intentionally want to replace only demo data.
+These steps start from a fresh 20-portion listing in demo mode. If your saved demo listing is already closed, sign in as Sunrise Bakery Demo and choose **Offer another 20 portions**; that opens the listing form without erasing saved data. The kitchen's empty state can open a separate donor sign-in tab while keeping its current session. The separate `reset:demo` command below is available when you intentionally want to replace only demo data.
 
 1. In the first tab, choose **Food donor**, **Sunrise Bakery Demo**, then **Open donor desk**. The seeded listing is **Mixed sourdough loaves**, with 20 portions available.
 2. In the second tab, choose **Community kitchen**, **Kula Community Kitchen**, then **Open kitchen desk**. Enter **15** under **Portions to reserve** and click **Reserve**.
