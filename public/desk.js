@@ -45,10 +45,10 @@ async function start() {
     if (pending && !busy) area.append(el('p','Confirmation is pending for “' + pending.label + '”.'),
       button('Retry this action', () => run(pending)));
   }
-  function mutation(path, body, label, success) {
+  function mutation(path, body, label, success, context) {
     if (busy) return;
     if (pending) { feedback('Retry the pending action before starting another.', true); return; }
-    return run({ path, body, key:crypto.randomUUID(), label, success });
+    return run({ path, body, key:crypto.randomUUID(), label, success, context });
   }
   async function race(id) {
     if (busy || pending) { feedback('Finish the pending action first.', true); return; }
@@ -100,7 +100,13 @@ async function start() {
           document.querySelector('#create').reset();
           document.querySelector('.create').open = false;
         }
-        if (data.state === 'HELD') message += ' Reservation #' + data.id + '.';
+        if (data.state === 'HELD') {
+          message = intent.context
+            ? 'Reserved ' + data.quantity + ' ' + intent.context.unit + ' of ' + intent.context.description +
+              ' from ' + intent.context.donor + '. Collect at ' + intent.context.address +
+              ' before ' + stamp(data.expires_at) + ' (Africa/Windhoek). Ask the donor to confirm the handover. Reservation #' + data.id + '.'
+            : message + ' Reservation #' + data.id + '.';
+        }
       }
       save(null);
       feedback(message);
@@ -128,8 +134,12 @@ async function start() {
       info.append(el('small','Hold ends ' + stamp(hold.expires_at) + ' · Africa/Windhoek'));
       const op = donor ? 'handover' : 'cancel';
       const label = donor ? 'Confirm handover' : 'Cancel hold';
-      line.append(info,button(label, () => mutation('/reservations/' + hold.id + '/' + op, {}, label,
-        donor ? 'Handover confirmed.' : 'Hold cancelled. The portions are available again.')));
+      const success = donor
+        ? 'Confirmed ' + hold.quantity + ' ' + hold.unit + ' of ' + hold.description + ' collected by ' + hold.kitchen +
+          '. The listing totals now show them as collected.'
+        : 'Cancelled reservation #' + hold.id + '. ' + hold.quantity + ' ' + hold.unit + ' of ' + hold.description +
+          ' were released for another kitchen to claim before the pickup deadline.';
+      line.append(info,button(label, () => mutation('/reservations/' + hold.id + '/' + op, {}, label, success)));
     } else line.append(info);
     return line;
   }
@@ -149,7 +159,8 @@ async function start() {
       form.append(label,send);
       form.onsubmit = e => {
         e.preventDefault();
-        mutation('/listings/' + row.id + '/reservations', { quantity:qty.valueAsNumber },'Reserve portions','Portions reserved.');
+        mutation('/listings/' + row.id + '/reservations', { quantity:qty.valueAsNumber },'Reserve portions','Portions reserved.',
+          { description:row.description, unit:row.unit, donor:row.donor, address:row.address });
       };
       const output = el('div',undefined,'race-result');
       output.setAttribute('role','status');
@@ -222,7 +233,7 @@ async function start() {
     }
     if (role === 'donor') {
       card.querySelector('.bookings').replaceChildren(el('h3','Reservations'),
-        ...(row.reservations.length ? row.reservations.map(h => reservationLine({...h,unit:row.unit},true)) : [el('p','No kitchen has reserved this listing yet.','empty-note')]));
+        ...(row.reservations.length ? row.reservations.map(h => reservationLine({...h,unit:row.unit,description:row.description},true)) : [el('p','No kitchen has reserved this listing yet.','empty-note')]));
       card.querySelector('.ledger ol').replaceChildren(...row.events.map(event => el('li',stamp(event.at) + ' · ' + event.kind +
         ' · ' + event.quantity + ' ' + row.unit + ' · available change ' + (event.available_delta>0?'+':'') + event.available_delta)));
       card.querySelector('.actions').hidden = !demo || row.closed_at !== null;
@@ -318,7 +329,7 @@ async function start() {
       // Contemporary Windhoek pickup dates use UTC+02:00 regardless of the browser's own zone.
       mutation('/listings',{ description:f.get('description'),unit:f.get('unit'),quantity:Number(f.get('quantity')),
         address:f.get('address'),pickup_start:start,pickup_end:end },
-      'Publish listing','Listing published.');
+      'Publish listing','Listing published. Kitchens can reserve portions while its pickup window is open.');
     };
   }
   if (role === 'kitchen') {
