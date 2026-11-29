@@ -228,6 +228,26 @@ async function start() {
       card.querySelector('.actions').hidden = !demo || row.closed_at !== null;
     }
   }
+  function arrangeKitchen(rows) {
+    const container = document.querySelector('#listings');
+    const onlyAvailable = document.querySelector('#available-only').checked;
+    const sort = document.querySelector('#listing-sort').value;
+    const sorted = [...rows].sort((a,b) => sort === 'deadline'
+      ? a.pickup_end - b.pickup_end || b.available - a.available || a.id - b.id
+      : b.available - a.available || a.pickup_end - b.pickup_end || a.id - b.id);
+    // Moving a focused form during polling would interrupt typing.
+    if (!document.activeElement?.closest('.reserve')) {
+      for (const [index,row] of sorted.entries()) {
+        const card = cards.get(row.id);
+        if (container.children[index] !== card) container.insertBefore(card, container.children[index] || null);
+      }
+    }
+    for (const row of rows) cards.get(row.id).hidden = onlyAvailable && row.available === 0;
+    const shown = rows.filter(row => !onlyAvailable || row.available > 0).length;
+    document.querySelector('#count').textContent = shown + ' of ' + rows.length + ' ' +
+      (rows.length === 1 ? 'pickup window' : 'pickup windows') + ' shown';
+    document.querySelector('#filter-empty').hidden = !onlyAvailable || shown !== 0 || rows.length === 0;
+  }
   async function refresh() {
     if (busy) return;
     const pass = ++generation;
@@ -265,7 +285,7 @@ async function start() {
           const card = cards.get(row.id);
           if (container.children[index] !== card) container.insertBefore(card, container.children[index] || null);
         }
-      }
+      } else arrangeKitchen(latest.listings);
       if (!cards.size) container.append(el('p',role==='donor'
         ? 'No listings yet. Open “Offer surplus food” above to publish your first pickup window.'
         : latest.demo
@@ -300,6 +320,13 @@ async function start() {
         address:f.get('address'),pickup_start:start,pickup_end:end },
       'Publish listing','Listing published.');
     };
+  }
+  if (role === 'kitchen') {
+    for (const control of ['#listing-sort','#available-only']) {
+      document.querySelector(control).addEventListener('change', () => {
+        if (latest) arrangeKitchen(latest.listings);
+      });
+    }
   }
   save(pending);
   await refresh();

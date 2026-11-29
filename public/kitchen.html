@@ -39,7 +39,17 @@
           <h2>Open pickup windows</h2>
           <small id="count"></small>
         </div>
+        <div class="listing-tools">
+          <label for="listing-sort">Sort pickup windows
+            <select id="listing-sort">
+              <option value="availability">Available portions first</option>
+              <option value="deadline">Soonest deadline first</option>
+            </select>
+          </label>
+          <label class="check"><input id="available-only" type="checkbox"> Show only listings with portions available</label>
+        </div>
         <div id="listings"><p class="empty">Checking available food…</p></div>
+        <p id="filter-empty" class="empty" hidden>No listings have portions available. Clear the filter to review fully reserved pickup windows.</p>
       </section>
       <section>
         <h2>Your reservations</h2>
